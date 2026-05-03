@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose Tracked Email</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f4f9;
+    color: #202124;
+    min-height: 100vh;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    color: #fff;
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-btn {
+    color: rgba(255,255,255,0.85);
+    text-decoration: none;
+    font-size: 22px;
+    line-height: 1;
+    padding: 4px;
+    border-radius: 6px;
+    transition: background .15s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.15); }
+  .header h1 { font-size: 18px; font-weight: 600; }
+
+  .container { max-width: 760px; margin: 32px auto; padding: 0 24px 60px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 12px rgba(0,0,0,0.04);
+    padding: 28px 32px 32px;
+  }
+
+  .tracking-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #e8f5e9;
+    border: 1px solid #c8e6c9;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #2e7d32;
+    font-weight: 500;
+    margin-bottom: 24px;
+  }
+  .tracking-notice .dot {
+    width: 8px; height: 8px;
+    background: #34a853;
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+
+  .field { margin-bottom: 20px; }
+  .field:last-of-type { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #80868b;
+    margin-bottom: 6px;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="url"],
+  textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #202124;
+    background: #fff;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, textarea:focus {
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+  }
+  textarea { min-height: 200px; resize: vertical; line-height: 1.6; }
+  .hint { font-size: 12px; color: #9aa0a6; margin-top: 5px; }
+
+  /* ── Signature section ───────────────────────────────────────────── */
+  .sig-section {
+    margin-top: 24px;
+    border-top: 1px solid #f1f3f4;
+    padding-top: 20px;
+  }
+  .sig-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    margin-bottom: 4px;
+  }
+  .sig-toggle input[type="checkbox"] {
+    width: 16px; height: 16px;
+    accent-color: #1a73e8;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sig-toggle span {
+    font-size: 14px;
+    font-weight: 500;
+    color: #3c4043;
+  }
+  .sig-desc { font-size: 12px; color: #9aa0a6; margin-left: 26px; margin-bottom: 16px; }
+
+  .sig-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .sig-fields .field { margin-bottom: 0; }
+
+  #sig-fields-wrap { display: none; }
+  #sig-fields-wrap.visible { display: block; }
+
+  /* ── Actions ─────────────────────────────────────────────────────── */
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid #f1f3f4;
+  }
+  .btn-send {
+    background: #1a73e8;
+    color: #fff;
+    border: none;
+    padding: 11px 32px;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    letter-spacing: 0.01em;
+  }
+  .btn-send:hover:not(:disabled) { background: #1557b0; }
+  .btn-send:active:not(:disabled) { transform: scale(0.98); }
+  .btn-send:disabled { background: #a8c7fa; cursor: not-allowed; }
+
+  .status-msg { font-size: 14px; }
+  .status-msg.success { color: #137333; }
+  .status-msg.error   { color: #c5221f; }
+  .status-msg.sending { color: #5f6368; }
+
+  /* ── Signature preview ───────────────────────────────────────────── */
+  .sig-preview {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: #fafafa;
+    border: 1px solid #e8eaed;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .sig-preview .preview-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9aa0a6;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  @media (max-width: 560px) {
+    .sig-fields { grid-template-columns: 1fr; }
+    .card { padding: 20px 18px 24px; }
+    .container { padding: 16px 12px 40px; }
+    .header { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="javascript:history.back()" class="back-btn" title="Back">←</a>
+  <h1>Compose Tracked Email</h1>
+</div>
+
+<div class="container">
+  <div class="card">
+
+    <div class="tracking-notice">
+      <span class="dot"></span>
+      Tracking enabled — opens and link clicks will be logged automatically
+    </div>
+
+    <div class="field">
+      <label>To</label>
+      <input type="email" id="to" placeholder="recipient@example.com" autocomplete="email" required />
+    </div>
+
+    <div class="field">
+      <label>Subject</label>
+      <input type="text" id="subject" placeholder="Your email subject" required />
+    </div>
+
+    <div class="field">
+      <label>Body</label>
+      <textarea id="body"
+        placeholder="Write your message here…&#10;&#10;HTML is supported, e.g.:&#10;  <b>Bold text</b>&#10;  <a href=&quot;https://example.com&quot;>A tracked link</a>&#10;&#10;All links are automatically rewritten for click tracking."></textarea>
+      <p class="hint">Plain text or HTML. All <code>http://</code> and <code>https://</code> links are automatically click-tracked.</p>
+    </div>
+
+    <!-- ── Signature ────────────────────────────────────────────── -->
+    <div class="sig-section">
+      <label class="sig-toggle">
+        <input type="checkbox" id="sig-toggle" onchange="toggleSig(this.checked)">
+        <span>Add email signature</span>
+      </label>
+      <p class="sig-desc">Your personal closing (name, title, contact info). Tracking pixel is always hidden inside.</p>
+
+      <div id="sig-fields-wrap">
+        <div class="sig-fields">
+          <div class="field"><label>Your Name</label>   <input type="text"  id="sig-name"    placeholder="Jane Smith"           /></div>
+          <div class="field"><label>Title</label>        <input type="text"  id="sig-title"   placeholder="Head of Growth"       /></div>
+          <div class="field"><label>Company</label>      <input type="text"  id="sig-company" placeholder="Acme Inc."            /></div>
+          <div class="field"><label>Phone</label>        <input type="tel"   id="sig-phone"   placeholder="+1 (555) 123-4567"    /></div>
+          <div class="field"><label>Email (shown)</label><input type="email" id="sig-email"   placeholder="jane@acme.com"        /></div>
+          <div class="field"><label>Website</label>      <input type="url"   id="sig-website" placeholder="https://acme.com"     /></div>
+        </div>
+
+        <div class="sig-preview" id="sig-preview" style="display:none;">
+          <div class="preview-label">Signature preview</div>
+          <div id="sig-preview-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Send ─────────────────────────────────────────────────── -->
+    <div class="actions">
+      <button class="btn-send" id="send-btn" onclick="sendEmail()">Send Tracked Email</button>
+      <span class="status-msg" id="status"></span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function val(id) { return document.getElementById(id).value.trim(); }
+
+// ── Signature toggle ──────────────────────────────────────────────────────
+function toggleSig(on) {
+  var wrap = document.getElementById('sig-fields-wrap');
+  if (on) {
+    wrap.classList.add('visible');
+    updatePreview();
+  } else {
+    wrap.classList.remove('visible');
+  }
+  // Live preview on field changes
+  if (on) {
+    ['sig-name','sig-title','sig-company','sig-phone','sig-email','sig-website']
+      .forEach(function(id) {
+        document.getElementById(id).oninput = updatePreview;
+      });
+  }
+}
+
+function updatePreview() {
+  var u = getSigInfo();
+  var hasSig = Object.values(u).some(Boolean);
+  var preview = document.getElementById('sig-preview');
+  var content = document.getElementById('sig-preview-content');
+  if (!hasSig) { preview.style.display = 'none'; return; }
+  preview.style.display = 'block';
+  content.innerHTML = buildSigHtml(u);
+}
+
+function getSigInfo() {
+  return {
+    name:    val('sig-name'),
+    title:   val('sig-title'),
+    company: val('sig-company'),
+    phone:   val('sig-phone'),
+    email:   val('sig-email'),
+    website: val('sig-website'),
+  };
+}
+
+// ── Send ──────────────────────────────────────────────────────────────────
+function sendEmail() {
+  var to      = val('to');
+  var subject = val('subject');
+  var body    = val('body');
+
+  if (!to)      { setStatus('Please enter a recipient address.', 'error'); return; }
+  if (!subject) { setStatus('Please enter a subject.', 'error'); return; }
+  if (!body)    { setStatus('Please write a message body.', 'error'); return; }
+
+  var useSig  = document.getElementById('sig-toggle').checked;
+  var sigInfo = useSig ? getSigInfo() : null;
+  var hasSig  = sigInfo && Object.values(sigInfo).some(Boolean);
+
+  var btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  setStatus('Sending…', 'sending');
+
+  google.script.run
+    .withSuccessHandler(function(emailId) {
+      setStatus('✓ Sent! Tracking ID: ' + String(emailId).slice(0, 8) + '…', 'success');
+      btn.disabled = false;
+      document.getElementById('to').value      = '';
+      document.getElementById('subject').value = '';
+      document.getElementById('body').value    = '';
+    })
+    .withFailureHandler(function(err) {
+      setStatus('Error: ' + (err.message || err), 'error');
+      btn.disabled = false;
+    })
+    .sendTrackedEmailFromForm({
+      to:        to,
+      subject:   subject,
+      body:      body,
+      signature: hasSig ? buildSigHtml(sigInfo) : null,
+    });
+}
+
+// ── Signature HTML builder ────────────────────────────────────────────────
+function buildSigHtml(u) {
+  var base = 'font-family:Arial,sans-serif;font-size:13px;color:#555555;';
+  var link = 'color:#4a86c8;text-decoration:none;';
+
+  var html = '<div style="' + base + 'padding-top:16px;margin-top:16px;border-top:2px solid #e8e8e8;">';
+
+  if (u.name)    html += '<div style="font-weight:bold;color:#222222;font-size:14px;">' + esc(u.name)    + '</div>';
+  if (u.title)   html += '<div>'                                                         + esc(u.title)   + '</div>';
+  if (u.company) html += '<div>'                                                         + esc(u.company) + '</div>';
+
+  if (u.email || u.phone) {
+    html += '<div style="margin-top:6px;">';
+    if (u.email) html += '<a href="mailto:' + esc(u.email) + '" style="' + link + '">' + esc(u.email) + '</a>';
+    if (u.email && u.phone) html += '&nbsp;&nbsp;|&nbsp;&nbsp;';
+    if (u.phone) html += esc(u.phone);
+    html += '</div>';
+  }
+
+  if (u.website) {
+    html += '<div><a href="' + esc(u.website) + '" style="' + link + '">' + esc(u.website) + '</a></div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function setStatus(msg, cls) {
+  var el = document.getElementById('status');
+  el.textContent = msg;
+  el.className   = 'status-msg ' + cls;
+}
+</script>
+</body>
+</html>
