@@ -1,0 +1,7 @@
+# Never commit real credentials / site-specific config
+newsletter/config.php
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
