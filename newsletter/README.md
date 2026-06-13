@@ -75,6 +75,16 @@ If the page cannot reach `wp-load.php` (different server), switch to REST mode i
 Create the key pair under **FluentCRM > Settings > Managers > REST API** and paste
 it here. These values stay in `config.php`, which is gitignored.
 
+## Branding
+
+The page matches the Invisible to Paid brand spec:
+
+- **Fonts:** Oswald (headlines / wordmark), Inter (body). Loaded from Google Fonts.
+- **Colours:** navy `#0A0F1C`, white `#F3F4F6`, pink `#E94E77`, blue `#1DA1F2`, grey `#8A93A6`.
+- **Wordmark:** `INVISIBLE TO PAID`, "PAID" in pink.
+
+To tweak the look, edit the CSS variables in the `:root` block at the top of `index.php`.
+
 ## Security notes
 
 - `config.php` is gitignored. Real credentials never get committed.
