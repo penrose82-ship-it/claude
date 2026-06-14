@@ -1,6 +1,8 @@
 # Invisible to Paid - Newsletter signup page
 
-A simple, self contained newsletter signup page for **penroses.co**. It collects a
+A self contained newsletter **landing page** for **penroses.co/newsletter**. It is
+built to drive traffic to: a branded hero, what subscribers get each week, who it
+is for, sample issues, an about section and an FAQ. The signup form collects a
 first name and email, adds the person to FluentCRM, puts them on the **Newsletter**
 list and adds the **Newsletter** tag.
 
